@@ -98,3 +98,11 @@ python scripts/render_summary_map.py examples/summary-map.json summary.svg --png
 ## 讲义讲解原则精简（2026-11-16）
 
 讲义讲解只保留七条原则，删除其展开细则及时间不足时的固定取舍、教学完整性验收清单；保留原题核对、答案正确性和 PDF 排版检查。历史版本说明不作为现行要求。详见[更新说明](reports/teaching-principles-2026-11-16/更新说明.md)。
+
+## 理工科深度教学与结构重构（2026-11-27）
+
+针对 GPT/Codex 在理工科学习中易出现“提纲式缩略、跳过机理与信号闭环、硬凑一页一板块、脚本与文档冲突”等问题，完成本次重构：
+
+- **入口瘦身与路由化**：将 `SKILL.md` 精简为按需加载的任务路由，合并去重跨文件重复禁令，并在每日课程内强制“先写透源稿 → 再配图编译归档”两阶段隔离（仍保持一条龙交付）。
+- **新增理工科深度写作规范与正反范例**：新增 [references/lesson-writing.md](references/lesson-writing.md)，明确整章讲透、接受讲义变厚、痛点与机理先行、图/电路/代码信号闭环走查、设计题起手式与手算示范、授课口吻与出处分离，并附 3 组 Bad vs Good 对照范例。
+- **脚本与文档全面对齐**：升级 `scripts/render_study_pdf.py`（支持 `## 课后练习`、`### 练习 N`、`####`、行内代码、斜体、引用块、本地图片嵌入、4–7 节点封面导图，修正宽松版 `\QuestionSpace` 置于答案与模型总结之后并支持 `<!-- space: 80mm -->`）；升级 `scripts/compile_study_pdf.py` 自动打包本地图片以兼容 Windows 中文路径。

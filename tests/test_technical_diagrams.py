@@ -1,4 +1,4 @@
-"""Regression checks for diagram-bearing lessons; no TeX install required."""
+"""Regression checks for diagram-bearing lessons and upgraded Markdown rendering; no TeX install required."""
 
 import importlib.util
 from pathlib import Path
@@ -6,10 +6,18 @@ import tempfile
 import unittest
 
 
-SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "render_study_pdf.py"
-SPEC = importlib.util.spec_from_file_location("render_study_pdf", SCRIPT)
-renderer = importlib.util.module_from_spec(SPEC)
-SPEC.loader.exec_module(renderer)
+SCRIPTS_DIR = Path(__file__).resolve().parents[1] / "scripts"
+
+
+def load_module(name: str):
+    spec = importlib.util.spec_from_file_location(name, SCRIPTS_DIR / f"{name}.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+renderer = load_module("render_study_pdf")
+compiler = load_module("compile_study_pdf")
 
 PICTURE = r"""\begin{tikzpicture}
 \node[draw] (g) {$\frac{1}{s+1}$};
@@ -61,6 +69,103 @@ class TechnicalDiagramTests(unittest.TestCase):
         )]
         self.assertEqual(positions, sorted(positions))
         self.assertEqual(result.count(r"\QuestionSpace{"), 2)
+
+    def test_after_class_exercises_place_space_after_summary(self):
+        source = (
+            "## 课后练习\n\n"
+            "### 练习 1 · 74LS138 地址译码\n\n"
+            "#### 原题\n\n设计 32 端口译码电路。\n\n"
+            "#### 简明答案\n\n低五位片内寻址。\n\n"
+            "#### 详细解析\n\n1. 先定低位。\n2. 再定片选。\n\n"
+            "#### 题型与模型总结\n\n三步拆线法。\n\n"
+            "<!-- space: 80mm -->\n\n"
+            "### 挑战练习 2 · GPIO 原理\n\n"
+            "#### 原题\n\n分析 P0 与 P1。\n\n"
+            "#### 简明答案\n\nP0 为开漏。\n\n"
+            "## 课程依据\n\n原课件。"
+        )
+        result = renderer.body_tex(source, "day", "loose")
+        positions = [result.index(fragment) for fragment in (
+            r"\section{课后练习}",
+            r"\subsection{练习 1 · 74LS138 地址译码}",
+            r"\subsubsection{原题}",
+            r"\subsubsection{简明答案}",
+            r"\subsubsection{详细解析}",
+            r"\subsubsection{题型与模型总结}",
+            r"\QuestionSpace{80}",
+            r"\subsection{挑战练习 2 · GPIO 原理}",
+            r"\QuestionSpace{55}",
+            r"\section{课程依据}",
+        )]
+        self.assertEqual(positions, sorted(positions))
+        self.assertEqual(result.count(r"\QuestionSpace{"), 2)
+
+    def test_numbered_question_with_level3_answer_keeps_space_at_end(self):
+        source = (
+            "## 课后练习\n\n"
+            "**A1.** 设计译码电路。\n\n"
+            "### 简明答案\n\n使用 74LS138。\n\n"
+            "### 详细解析\n\n推导过程。\n\n"
+            "### 题型与模型总结\n\n三步法。\n\n"
+            "**A2.** 另一题。"
+        )
+        result = renderer.body_tex(source, "day", "loose")
+        positions = [result.index(fragment) for fragment in (
+            r"\CompactQuestion{A1}",
+            r"\subsection{简明答案}",
+            r"\subsection{题型与模型总结}",
+            r"\QuestionSpace{23}",
+            r"\CompactQuestion{A2}",
+            r"\QuestionSpace{26}",
+        )]
+        self.assertEqual(positions, sorted(positions))
+
+    def test_inline_code_italic_quote_and_image(self):
+        source = (
+            "#### 小结\n\n"
+            "指令 `TEST AL, 80H` 检查 *最高位*，符号 `A_0`。\n\n"
+            "> 痛点先行：没有锁存器时信号瞬间消失。\n\n"
+            "![查询输入电路](images/p70_input.png)\n"
+        )
+        result = renderer.body_tex(source, "day", "compact")
+        self.assertIn(r"\subsubsection{小结}", result)
+        self.assertIn(r"\texttt{TEST AL, 80H}", result)
+        self.assertIn(r"\emph{最高位}", result)
+        self.assertIn(r"\texttt{A\_0}", result)
+        self.assertIn(r"\begin{StudyQuote}", result)
+        self.assertIn(r"\includegraphics{\detokenize{images/p70_input.png}}", result)
+        self.assertIn("查询输入电路", result)
+
+    def test_flexible_mindmap_node_counts_4_to_7(self):
+        for kind in ("knowledge", "plan", "day"):
+            for count in (4, 5, 6, 7):
+                info = {
+                    "title": f"测试{count}",
+                    "nodes": [{"title": f"节点{i}", "lines": ["要点1", "要点2"]} for i in range(1, count + 1)],
+                }
+                tex = renderer.map_tex(info, kind)
+                self.assertIn(r"\begin{tikzpicture}", tex)
+                self.assertIn(f"节点{count}", tex)
+        with self.assertRaises(ValueError):
+            renderer.map_tex({"title": "太少", "nodes": [{"title": "1", "lines": ["a"]}] * 3}, "day")
+
+    def test_compile_bundles_local_images_to_ascii_names(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            img_dir = root / "插图"
+            img_dir.mkdir()
+            img = img_dir / "电路图.png"
+            img.write_bytes(b"fake-png-bytes")
+            src_tex = root / "课程.tex"
+            src_tex.write_text(
+                r"\includegraphics{\detokenize{插图/电路图.png}}",
+                encoding="utf-8",
+            )
+            build = root / "build"
+            build.mkdir()
+            out_tex = compiler.prepare_tex_and_assets(src_tex, build)
+            self.assertIn(r"\includegraphics{asset_001.png}", out_tex.read_text(encoding="utf-8"))
+            self.assertTrue((build / "asset_001.png").is_file())
 
     def test_compact_questions_keep_figures_without_answer_spaces(self):
         source = "## 独立练习\n\n**A1.** 看图作答。\n\n" + FENCED
