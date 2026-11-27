@@ -105,4 +105,5 @@ python scripts/render_summary_map.py examples/summary-map.json summary.svg --png
 
 - **入口瘦身与路由化**：将 `SKILL.md` 精简为按需加载的任务路由，合并去重跨文件重复禁令，并在每日课程内强制“先写透源稿 → 再配图编译归档”两阶段隔离（仍保持一条龙交付）。
 - **新增理工科深度写作规范与正反范例**：新增 [references/lesson-writing.md](references/lesson-writing.md)，明确整章讲透、接受讲义变厚、痛点与机理先行、图/电路/代码信号闭环走查、设计题起手式与手算示范、授课口吻与出处分离，并附 3 组 Bad vs Good 对照范例。
-- **脚本与文档全面对齐**：升级 `scripts/render_study_pdf.py`（支持 `## 课后练习`、`### 练习 N`、`####`、行内代码、斜体、引用块、本地图片嵌入、4–7 节点封面导图，修正宽松版 `\QuestionSpace` 置于答案与模型总结之后并支持 `<!-- space: 80mm -->`）；升级 `scripts/compile_study_pdf.py` 自动打包本地图片以兼容 Windows 中文路径。
+- **脚本与文档全面对齐**：升级 `scripts/render_study_pdf.py`（支持 `## 课后练习`、`### 练习 N`、`####`、行内代码、斜体、引用块、本地图片嵌入、4–7 节点封面导图，修正宽松版 `\QuestionSpace` 置于答案与模型总结之后并支持 `<!-- space: 80mm -->`，采用 `\Needspace` 智能分页减少孤儿页与题干挂页底）；升级 `scripts/compile_study_pdf.py` 自动打包本地图片以兼容 Windows 中文路径。
+- **v2.1 二轮精调**：基于实测讲义补齐“严禁跨题复制粘贴题型与模型总结”、“关键中间算式透明化”、“多步骤编号+对比表+引用块隔离课件勘误”及 TikZ 标签防重叠与对比图并排规则。

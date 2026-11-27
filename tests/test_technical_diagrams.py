@@ -167,6 +167,23 @@ class TechnicalDiagramTests(unittest.TestCase):
             self.assertIn(r"\includegraphics{asset_001.png}", out_tex.read_text(encoding="utf-8"))
             self.assertTrue((build / "asset_001.png").is_file())
 
+    def test_smart_pagination_avoids_orphan_intro_and_bottom_exercises(self):
+        source = (
+            "# 第四章 根轨迹\n\n导语两段。\n\n"
+            "## 单元 1 闭环极点\n\n正文。\n\n"
+            "## 单元 2 角度与距离\n\n正文。\n\n"
+            "## 课后练习\n\n"
+            "### 练习 1 · 求增益\n\n#### 原题\n\n求 K。"
+        )
+        result = renderer.body_tex(source, "day", "compact")
+        # Units use smart Needspace instead of unconditional \clearpage
+        self.assertIn(r"\Needspace{18\baselineskip}" + "\n" + r"\section{单元 1 闭环极点}", result)
+        self.assertIn(r"\Needspace{18\baselineskip}" + "\n" + r"\section{单元 2 角度与距离}", result)
+        self.assertNotIn(r"\clearpage" + "\n" + r"\section{单元 1 闭环极点}", result)
+        # Exercises section starts on a fresh page and each exercise guards against page-bottom split
+        self.assertIn(r"\clearpage" + "\n" + r"\section{课后练习}", result)
+        self.assertIn(r"\Needspace{15\baselineskip}" + "\n" + r"\subsection{练习 1 · 求增益}", result)
+
     def test_compact_questions_keep_figures_without_answer_spaces(self):
         source = "## 独立练习\n\n**A1.** 看图作答。\n\n" + FENCED
         result = renderer.body_tex(source, "day", "compact")

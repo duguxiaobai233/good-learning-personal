@@ -322,7 +322,7 @@ def body_tex(markdown: str, kind: str, layout: str) -> str:
             close_list()
             if kind in ("day", "errors"):
                 if level == 2 and re.match(r"单元\s*\d", title):
-                    out.append(r"\clearpage")
+                    out.append(r"\Needspace{18\baselineskip}")
                     in_exercises = False
                 elif kind == "errors" and level == 2 and re.match(r"错题\s*\d", title):
                     if error_seen:
@@ -343,16 +343,18 @@ def body_tex(markdown: str, kind: str, layout: str) -> str:
                     out.append(r"\clearpage")
                 elif level == 2:
                     in_exercises = False
-            command = {1: "chaptertitle", 2: "section", 3: "subsection", 4: "subsubsection"}[level]
-            out.append("\\" + command + "{" + inline(title) + "}")
-            if (
+            is_new_exercise_heading = (
                 kind == "day"
-                and layout == "loose"
                 and in_exercises
                 and level == 3
                 and not inside_question_part
-                and EXERCISE_ITEM_HEADING.match(title)
-            ):
+                and EXERCISE_ITEM_HEADING.match(title) is not None
+            )
+            if is_new_exercise_heading:
+                out.append(r"\Needspace{15\baselineskip}")
+            command = {1: "chaptertitle", 2: "section", 3: "subsection", 4: "subsubsection"}[level]
+            out.append("\\" + command + "{" + inline(title) + "}")
+            if is_new_exercise_heading and layout == "loose":
                 pending_space = 55
             i += 1
             continue
@@ -541,7 +543,7 @@ PREAMBLE = r"""\documentclass[UTF8,a4paper,11pt]{ctexart}
 \ctexset{section={format=\Large\bfseries\sffamily,beforeskip=1.35em,afterskip=.65em},
 subsection={format=\large\bfseries\sffamily,beforeskip=1.05em,afterskip=.45em},
 subsubsection={format=\normalsize\bfseries\sffamily,beforeskip=.85em,afterskip=.35em}}
-\newenvironment{StudyQuote}{\par\vspace{.2em}\begin{quote}\small\color{black!82}}{\end{quote}\par\vspace{.2em}}
+\newenvironment{StudyQuote}{\par\vspace{.35em}\noindent{\color{black!22}\rule{\linewidth}{.4pt}}\vspace{-.35em}\begin{quote}\small\color{black!82}}{\end{quote}\vspace{-.45em}\noindent{\color{black!22}\rule{\linewidth}{.4pt}}\par\vspace{.4em}}
 \newcommand{\chaptertitle}[1]{\Needspace{8\baselineskip}\noindent{\LARGE\bfseries\sffamily #1}\par\vspace{4mm}\hrule\vspace{6mm}}
 \newcommand{\CompactQuestion}[2]{\par\Needspace{5\baselineskip}\noindent\textbf{#1.}\ #2\par\vspace{.8em}}
 \newcommand{\PracticeQuestion}[3]{\par\Needspace{4\baselineskip}\noindent\begin{minipage}{\linewidth}\textbf{#1.}\ #2\par\noindent\rule{0pt}{#3mm}\par\end{minipage}\par}
